@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="th" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thai Typing Speedtest</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="/_sdk/element_sdk.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Kanit', sans-serif; }
+        .correct { color: #059669; background: rgba(5,150,105,0.1); border-radius: 2px; }
+        .wrong { color: #dc2626; background: rgba(220,38,38,0.1); text-decoration: underline; }
+        .current { background: #fbbf24; animation: blink 1s infinite; padding: 0 2px; border-radius: 4px; }
+        @keyframes blink { 50% { opacity: 0.5; } }
+        .fade-in { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="h-full bg-stone-50 text-stone-800 transition-colors duration-500">
+    <div id="app" class="max-w-4xl mx-auto h-full flex items-center justify-center p-6">
+        <div id="home" class="text-center fade-in">
+            <div class="w-24 h-24 bg-gradient-to-br from-stone-500 to-stone-700 rounded-full mx-auto mb-6 flex items-center justify-center text-white shadow-xl">
+                <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+            </div>
+            <h1 id="title" class="text-5xl font-bold mb-2">Typing Game</h1>
+            <p class="opacity-60 mb-8">ฝึกพิมพ์ภาษาไทย พัฒนาความแม่นยำ</p>
+            <button onclick="start()" class="bg-stone-800 text-white px-10 py-4 rounded-2xl font-semibold hover:scale-105 transition-transform shadow-lg">เริ่มเกม</button>
+        </div>
+
+        <div id="game" class="hidden w-full fade-in">
+            <div class="flex justify-between items-end mb-4">
+                <div>
+                    <p class="text-sm opacity-50 uppercase tracking-widest">Time Remaining</p>
+                    <div class="text-4xl font-bold" id="timer">60</div>
+                </div>
+                <div class="flex gap-6 text-right">
+                    <div><p class="text-xs opacity-50">คำ/นาที</p><p id="wpm" class="text-2xl font-bold">0</p></div>
+                    <div><p class="text-xs opacity-50">ความแม่นยำ</p><p id="acc" class="text-2xl font-bold">100%</p></div>
+                </div>
+            </div>
+            <div class="w-full h-2 bg-stone-200 rounded-full mb-8 overflow-hidden">
+                <div id="bar" class="h-full bg-stone-800 transition-all duration-1000 w-full"></div>
+            </div>
+            <div class="bg-white p-8 rounded-3xl shadow-xl mb-6 min-h-[160px] text-3xl leading-relaxed tracking-wide" id="display"></div>
+            <input type="text" id="input" class="w-full p-6 text-2xl rounded-2xl border-2 border-stone-200 focus:border-stone-800 outline-none transition-all text-center" placeholder="พิมพ์ตามข้อความด้านบน..." autocomplete="off">
+        </div>
+
+        <div id="result" class="hidden text-center fade-in bg-white p-10 rounded-3xl shadow-2xl w-full max-w-md">
+            <h2 class="text-3xl font-bold mb-6">สรุปผลคะแนน</h2>
+            <div class="grid grid-cols-2 gap-4 mb-8">
+                <div class="p-4 bg-stone-50 rounded-2xl"><p class="text-xs opacity-50">คำที่ถูก</p><p id="res-w" class="text-2xl font-bold">0</p></div>
+                <div class="p-4 bg-stone-50 rounded-2xl"><p class="text-xs opacity-50">ความเร็ว</p><p id="res-s" class="text-2xl font-bold">0</p></div>
+            </div>
+            <button onclick="location.reload()" class="w-full bg-stone-800 text-white py-4 rounded-xl font-semibold">ลองใหม่อีกครั้ง</button>
+        </div>
+    </div>
+
+    <script>
+        const words = ["สวัสดี","ขอบคุณ","อะไร","โรงเรียน","ครู","หนังสือ","คอมพิวเตอร์","บ้าน","เขียน","อ่าน","อาหาร","เวลา","ครอบครัว","เพื่อน","ทักษะ","ภาษาไทย"];
+        let state = { isPlaying: false, time: 60, correct: 0, typed: 0, current: "", index: 0, timer: null };
+
+        // Canva SDK Config
+        if (window.elementSdk) {
+            window.elementSdk.init({
+                defaultConfig: { title: "Thai Typing" },
+                onConfigChange: (c) => { document.getElementById('title').textContent = c.title || "Typing Game"; }
+            });
+        }
+
+        const getWords = () => Array.from({length: 20}, () => words[Math.floor(Math.random()*words.length)]).join(" ");
+
+        function render() {
+            const el = document.getElementById('display');
+            el.innerHTML = state.current.split('').map((char, i) => {
+                let cls = i < state.index ? 'correct' : (i === state.index ? 'current' : '');
+                return `<span class="${cls}">${char}</span>`;
+            }).join('');
+        }
+
+        function start() {
+            document.getElementById('home').classList.add('hidden');
+            document.getElementById('game').classList.remove('hidden');
+            state.current = getWords();
+            state.isPlaying = true;
+            render();
+            document.getElementById('input').focus();
+
+            state.timer = setInterval(() => {
+                state.time--;
+                document.getElementById('timer').textContent = state.time;
+                document.getElementById('bar').style.width = (state.time/60*100) + "%";
+                if(state.time <= 0) end();
+            }, 1000);
+        }
+
+        document.getElementById('input').addEventListener('input', (e) => {
+            if(!state.isPlaying) return;
+            const val = e.target.value;
+            const char = val[val.length-1];
+            state.typed++;
+
+            if(char === state.current[state.index]) {
+                state.index++;
+                if(char === " " || state.index === state.current.length) state.correct++;
+                if(state.index >= state.current.length - 5) state.current += " " + getWords();
+                e.target.value = "";
+                render();
+            } else {
+                e.target.value = "";
+            }
+            // Update Mini Stats
+            document.getElementById('wpm').textContent = Math.round(state.correct / ((60-state.time)/60 || 1));
+            document.getElementById('acc').textContent = Math.round((state.index/state.typed)*100) + "%";
+        });
+
+        function end() {
+            clearInterval(state.timer);
+            document.getElementById('game').classList.add('hidden');
+            document.getElementById('result').classList.remove('hidden');
+            document.getElementById('res-w').textContent = state.correct;
+            document.getElementById('res-s').textContent = document.getElementById('wpm').textContent + " WPM";
+        }
+    </script>
+</body>
+</html>
